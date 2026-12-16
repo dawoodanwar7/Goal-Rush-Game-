@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>GOAL RUSH — 5v5 Minecraft Football</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-viewport">
+    <!-- Full-Screen Custom WebGL Minecraft Stadium Canvas -->
+    <canvas id="gameCanvas" aria-label="GOAL RUSH 3D football stadium"></canvas>
+
+    <!-- WebGL Fallback Notice -->
+    <div id="webglFallback" class="overlay is-hidden" role="alert">
+      <div class="menu-card modal-compact">
+        <h2 class="modal-title">WebGL Required</h2>
+        <p class="menu-tagline">Please open GOAL RUSH in Google Chrome with WebGL enabled.</p>
+      </div>
+    </div>
+
+    <!-- In-Game Broadcast HUD -->
+    <header id="gameHud" class="hud-bar is-hidden" aria-label="Match Scoreboard">
+      <div class="hud-left">
+        <div class="scoreboard">
+          <div class="team-pill team-blue">
+            <span class="team-badge badge-blue">BLUE</span>
+            <span id="blueScoreValue" class="team-score">0</span>
+          </div>
+
+          <div class="clock-pill">
+            <span id="halfLabel" class="half-label">1ST HALF</span>
+            <span id="matchTimerValue" class="match-timer">05:00</span>
+          </div>
+
+          <div class="team-pill team-red">
+            <span id="redScoreValue" class="team-score">0</span>
+            <span class="team-badge badge-red">RED</span>
+          </div>
+        </div>
+
+        <div class="match-meta">
+          <span class="meta-chip">Controlled: <strong id="activePlayerValue">BLUE #9</strong></span>
+          <span class="meta-chip">Possession: <strong id="possessionValue">BLUE</strong></span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="cameraHudButton" type="button" class="btn-hud" title="Change Camera (V)">
+          📷 Isometric
+        </button>
+        <button id="soundHudButton" type="button" class="btn-hud" title="Mute / Unmute Sound (M)">
+          🔊 Sound
+        </button>
+        <button id="pauseHudButton" type="button" class="btn-hud" title="Pause Match (Esc)">
+          ⏸ Pause
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Action & Goal Celebration Banner -->
+    <div id="statusBanner" class="status-banner is-hidden" aria-live="assertive"></div>
+
+    <!-- Compact Pitch Radar -->
+    <canvas
+      id="radarCanvas"
+      class="pitch-radar is-hidden"
+      width="110"
+      height="164"
+      aria-label="5v5 Pitch Radar"
+    ></canvas>
+
+    <!-- Main Menu Overlay -->
+    <div id="menuOverlay" class="overlay" role="dialog" aria-labelledby="gameTitle">
+      <div class="menu-card">
+        <p class="league-badge">5v5 Minecraft-Style Arcade Football</p>
+        <h1 id="gameTitle" class="game-title">
+          GOAL RUSH
+          <span class="game-subtitle">5 vs 5 Stadium Match</span>
+        </h1>
+
+        <p class="menu-tagline">
+          Two 5-minute halves of pure block-style football. Pass, sprint, switch players, and outscore the Red Team!
+        </p>
+
+        <div class="camera-picker" role="group" aria-label="Select camera angle">
+          <span class="picker-label">Camera Angle</span>
+          <div class="camera-options">
+            <button type="button" class="cam-option is-active" data-cam="isometric">Isometric</button>
+            <button type="button" class="cam-option" data-cam="broadcast">Broadcast</button>
+            <button type="button" class="cam-option" data-cam="thirdPerson">Third Person</button>
+          </div>
+        </div>
+
+        <ul class="controls-preview" aria-label="Keyboard controls">
+          <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move · <kbd>Shift</kbd> Sprint</li>
+          <li><kbd>F</kbd> Pass · <kbd>Space</kbd> Shoot · <kbd>E</kbd> Switch Player</li>
+          <li><kbd>V</kbd> Camera Angle · <kbd>Esc</kbd> Pause / Resume</li>
+        </ul>
+
+        <div class="menu-buttons-stack">
+          <button id="playButton" type="button" class="btn-primary">
+            Play Match
+          </button>
+          <button id="menuSoundButton" type="button" class="btn-secondary">
+            🔊 Sound: ON
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Halftime Overlay -->
+    <div id="halftimeOverlay" class="overlay is-hidden" role="dialog" aria-labelledby="halftimeTitle">
+      <div class="menu-card modal-compact">
+        <p class="league-badge">End of First Half</p>
+        <h2 id="halftimeTitle" class="modal-title">HALFTIME</h2>
+        <div class="match-summary-score">
+          <span class="summary-blue">BLUE <strong id="htBlueScore">0</strong></span>
+          <span class="summary-vs">-</span>
+          <span class="summary-red"><strong id="htRedScore">0</strong> RED</span>
+        </div>
+        <p class="menu-tagline">Teams switch attacking sides for the second 5-minute half.</p>
+        <button id="continueButton" type="button" class="btn-primary">
+          Continue
+        </button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pauseOverlay" class="overlay is-hidden" role="dialog" aria-labelledby="pauseTitle">
+      <div class="menu-card modal-compact">
+        <p class="league-badge">Match Paused</p>
+        <h2 id="pauseTitle" class="modal-title">PAUSED</h2>
+
+        <div class="camera-picker" role="group" aria-label="Change camera angle">
+          <span class="picker-label">Camera Selection</span>
+          <div class="camera-options">
+            <button type="button" class="cam-option is-active" data-cam="isometric">Isometric</button>
+            <button type="button" class="cam-option" data-cam="broadcast">Broadcast</button>
+            <button type="button" class="cam-option" data-cam="thirdPerson">Third Person</button>
+          </div>
+        </div>
+
+        <div class="menu-buttons-stack">
+          <button id="resumeButton" type="button" class="btn-primary">Resume</button>
+          <button id="restartMatchButton" type="button" class="btn-secondary">Restart Match</button>
+          <button id="pauseSoundButton" type="button" class="btn-secondary">🔊 Sound: ON</button>
+          <button id="pauseMainMenuButton" type="button" class="btn-secondary">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-Time Overlay -->
+    <div id="fulltimeOverlay" class="overlay is-hidden" role="dialog" aria-labelledby="fulltimeTitle">
+      <div class="menu-card modal-compact">
+        <p id="winnerBadge" class="league-badge badge-gold">Match Result</p>
+        <h2 id="fulltimeTitle" class="modal-title">FULL TIME</h2>
+        <div class="match-summary-score">
+          <span class="summary-blue">BLUE <strong id="ftBlueScore">0</strong></span>
+          <span class="summary-vs">-</span>
+          <span class="summary-red"><strong id="ftRedScore">0</strong> RED</span>
+        </div>
+        <p id="winnerMessage" class="menu-tagline"></p>
+        <div class="menu-buttons-stack">
+          <button id="playAgainButton" type="button" class="btn-primary">Play Again</button>
+          <button id="ftMainMenuButton" type="button" class="btn-secondary">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Touch / Quick Action Bar -->
+    <footer id="controlsBar" class="controls-bar is-hidden" aria-label="Touch controls">
+      <div class="controls-row">
+        <div class="dpad-grid">
+          <span></span>
+          <button id="btnUp" type="button" class="btn-pad" aria-label="Move forward">W</button>
+          <span></span>
+          <button id="btnLeft" type="button" class="btn-pad" aria-label="Move left">A</button>
+          <button id="btnDown" type="button" class="btn-pad" aria-label="Move backward">S</button>
+          <button id="btnRight" type="button" class="btn-pad" aria-label="Move right">D</button>
+        </div>
+        <div class="action-buttons">
+          <button id="btnSprint" type="button" class="btn-control btn-sprint">Sprint (Shift)</button>
+          <button id="btnSwitch" type="button" class="btn-control btn-switch">Switch (E)</button>
+          <button id="btnPass" type="button" class="btn-control btn-pass">Pass (F)</button>
+          <button id="btnShoot" type="button" class="btn-control btn-shoot">Shoot (Space)</button>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
